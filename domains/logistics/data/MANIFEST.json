@@ -1,0 +1,22 @@
+{
+  "dataset": "logistics-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 43,
+  "records": 55,
+  "golden_cases": 38,
+  "sha256": {
+    "synthetic.jsonl": "350bb01034d5890ab313d9f99b2bf16e70563a896f99baccb2a16ab904d676d5",
+    "golden.jsonl": "cc436c818e45954bec7d09f25f702a5abb2171c5f6f8f77eac14615b6cddc473"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}

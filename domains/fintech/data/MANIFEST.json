@@ -1,0 +1,22 @@
+{
+  "dataset": "fintech-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 11,
+  "records": 55,
+  "golden_cases": 37,
+  "sha256": {
+    "synthetic.jsonl": "d7428b2c8bbd0e388737e7083f97b3bf095d10fa7ec46a64bc79afc9c004b30c",
+    "golden.jsonl": "ff1fdfba39b1a2f323c06265c42a13b48d6968d0fec82131a8e7c60a2494f0dc"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}

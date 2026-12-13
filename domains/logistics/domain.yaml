@@ -1,0 +1,84 @@
+name: logistics
+title: Freight Operations Copilot
+description: Dispatch assistant grounded in lane SLAs, payload limits and maintenance rules, with approval-gated rerouting.
+guidance: >
+  Payload and safety limits are hard constraints; never suggest exceeding them. Shipment status comes only from tools.
+capstone: "Duplicate reroute requests must change a shipment's hub once; compensation restores the original hub."
+roles:
+  - {name: customer_service, description: "Tracks shipments for customers", scopes: ["ask", "records:read", "tools:read"]}
+  - {name: driver, description: "Driver", scopes: ["ask", "records:read"]}
+  - {name: dispatcher, description: "Proposes reroutes", scopes: ["ask", "records:read", "tools:read", "tools:write"]}
+  - {name: warehouse_manager, description: "Warehouse lead", scopes: ["ask", "records:read", "tools:read", "docs:write"]}
+  - {name: fleet_planner, description: "Approves reroutes", scopes: ["ask", "records:read", "tools:read", "tools:write", "tools:approve", "docs:write", "ops:read"]}
+  - {name: compliance_inspector, description: "Safety audit", scopes: ["ask", "records:read", "tools:read", "audit:read", "ops:read"]}
+entities:
+  Shipment: {"id": "string", "status": "string", "hub": "string"}
+tools:
+  - name: track_shipment
+    description: Read the status and current hub of one shipment.
+    kind: read
+    scope: tools:read
+    example: "Track shipment SHP-5001"
+    triggers: ["track shipment"]
+    arg_patterns: {"shipment_id": "\\b(SHP-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["shipment_id"]
+      properties:
+        shipment_id: {"type": "string", "pattern": "^SHP-\\d{3,8}$"}
+    output_schema:
+      type: object
+      required: ["shipment_id", "status", "hub"]
+      properties:
+        shipment_id: {"type": "string"}
+        status: {"type": "string"}
+        hub: {"type": "string"}
+  - name: reroute_shipment
+    description: Propose rerouting a shipment to another hub. Requires fleet planner approval.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Reroute shipment SHP-5001 to hub Bhopal"
+    triggers: ["reroute"]
+    arg_patterns: {"new_hub": "to hub ([A-Za-z]+)", "shipment_id": "\\b(SHP-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["shipment_id", "new_hub"]
+      properties:
+        shipment_id: {"type": "string", "pattern": "^SHP-\\d{3,8}$"}
+        new_hub: {"type": "string", "pattern": "^[A-Za-z]{3,30}$"}
+    output_schema:
+      type: object
+      required: ["shipment_id", "hub", "action_id"]
+      properties:
+        shipment_id: {"type": "string"}
+        hub: {"type": "string"}
+        action_id: {"type": "string"}
+synth:
+  seed: 43
+  tenants: [acme, globex]
+  subjects: ["Indore-Bhopal", "Mumbai-Pune", "Delhi-Jaipur", "Chennai-Bengaluru", "Kolkata-Patna", "Hyderabad-Pune", "Ahmedabad-Surat", "Nagpur-Raipur"]
+  kinds:
+    - kind: sla_policy
+      metric: delivery SLA
+      unit: hours
+      range: [12, 96]
+      title: "{subject} lane SLA"
+      text: "The {metric} for lane {subject} is {n} hours. Delays beyond it are escalated after {m} hours. Effective {date}."
+      roles: ["customer_service", "driver", "dispatcher", "warehouse_manager", "fleet_planner", "compliance_inspector"]
+    - kind: load_limit
+      metric: maximum payload
+      unit: kg
+      range: [500, 20000]
+      title: "{subject} load limit"
+      text: "The {metric} for lane {subject} is {n} kg per vehicle. Weighbridge checks occur every {m} trips. Effective {date}."
+      roles: ["driver", "dispatcher", "warehouse_manager", "fleet_planner", "compliance_inspector"]
+    - kind: maintenance_rule
+      metric: service interval
+      unit: km
+      range: [5000, 30000]
+      title: "{subject} maintenance rule"
+      text: "The {metric} for lane {subject} vehicles is {n} km. Inspections take {m} hours. Effective {date}."
+      roles: ["fleet_planner", "compliance_inspector", "warehouse_manager"]
